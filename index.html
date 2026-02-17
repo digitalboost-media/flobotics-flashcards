@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flobotics Flashcards</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flobotics">
+<meta name="theme-color" content="#0f1117">
+<link rel="manifest" href="manifest.json">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0f1117;
+    color: #e1e1e6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    -webkit-tap-highlight-color: rgba(124,92,252,0.15);
+  }
+
+  .header {
+    width: 100%;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #1e1e2e;
+    position: sticky;
+    top: 0;
+    background: #0f1117;
+    z-index: 10;
+  }
+
+  .logo { font-size: 18px; font-weight: 700; color: #7c5cfc; }
+  .progress-text { font-size: 13px; color: #8888a0; }
+
+  .container {
+    width: 100%;
+    max-width: 720px;
+    padding: 24px 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ---- CATEGORY SCREEN ---- */
+  .screen { width: 100%; }
+  #category-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding-top: 60px;
+  }
+  #category-screen h1 { font-size: 24px; font-weight: 700; text-align: center; }
+  #category-screen p { color: #8888a0; font-size: 15px; }
+
+  .cat-btn {
+    display: block;
+    width: 100%;
+    max-width: 480px;
+    padding: 24px;
+    border: 1px solid #2a2a3e;
+    border-radius: 16px;
+    background: #16171f;
+    color: inherit;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+    -webkit-appearance: none;
+  }
+  .cat-btn:active { border-color: #7c5cfc; background: #1a1b26; }
+  .cat-btn h2 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .cat-btn span { font-size: 13px; color: #6b6b80; line-height: 1.4; display: block; }
+
+  @media (hover: hover) {
+    .cat-btn:hover { border-color: #7c5cfc; background: #1a1b26; transform: translateY(-2px); }
+  }
+
+  /* ---- FLASHCARD SCREEN ---- */
+  #flashcard-screen { display: none; flex-direction: column; align-items: center; width: 100%; gap: 16px; }
+
+  .top-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+  .small-btn {
+    display: inline-block;
+    background: none;
+    border: 1px solid #2a2a3e;
+    color: #8888a0;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: none;
+    -webkit-appearance: none;
+  }
+  .small-btn:active { border-color: #7c5cfc; color: #e1e1e6; }
+
+  .counter { font-size: 13px; color: #6b6b80; }
+
+  .progress-bar { width: 100%; height: 4px; background: #1e1e2e; border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #7c5cfc; border-radius: 4px; transition: width 0.4s ease; }
+
+  /* ---- CARD ---- */
+  .card-area {
+    width: 100%;
+    perspective: 1200px;
+    cursor: pointer;
+  }
+
+  .card {
+    width: 100%;
+    position: relative;
+    transition: transform 0.5s ease;
+    transform-style: preserve-3d;
+  }
+  .card.flipped { transform: rotateY(180deg); }
+
+  .card-face {
+    width: 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 20px;
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 260px;
+  }
+
+  .card-front {
+    background: linear-gradient(135deg, #1a1b28, #1e1f30);
+    border: 1px solid #2a2a3e;
+  }
+
+  .card-back {
+    background: linear-gradient(135deg, #1b1e2b, #171a26);
+    border: 1px solid #3a3a5e;
+    transform: rotateY(180deg);
+    position: absolute;
+    top: 0; left: 0;
+  }
+
+  .card-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1.5px; color: #7c5cfc; margin-bottom: 16px;
+  }
+
+  .card-front .card-text { font-size: 19px; font-weight: 600; line-height: 1.5; }
+  .card-back .card-text { font-size: 14px; line-height: 1.75; color: #c0c0d0; }
+  .card-back .card-text ul, .card-back .card-text ol { padding-left: 18px; margin-top: 8px; }
+  .card-back .card-text li { margin-bottom: 6px; }
+
+  .tap-hint { font-size: 12px; color: #4a4a60; margin-top: 20px; text-align: center; }
+
+  /* ---- NAV ---- */
+  .nav-row { display: flex; gap: 10px; width: 100%; }
+
+  .nav-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    -webkit-appearance: none;
+  }
+  .nav-btn[disabled] { opacity: 0.3; pointer-events: none; }
+
+  .nav-prev { background: #1e1f2e; color: #8888a0; }
+  .nav-prev:active { background: #262738; }
+  .nav-next { background: #7c5cfc; color: #fff; }
+  .nav-next:active { background: #6a4ae0; }
+
+  .hint { color: #3a3a50; font-size: 12px; margin-top: 4px; text-align: center; }
+  .hint kbd { background: #1a1b28; border: 1px solid #2a2a3e; border-radius: 4px; padding: 2px 6px; font-family: inherit; font-size: 11px; }
+  .mobile-hint { display: none; }
+
+  @media (max-width: 600px) {
+    #category-screen { padding-top: 40px; }
+    #category-screen h1 { font-size: 22px; }
+    .card-face { padding: 28px 20px; min-height: 220px; }
+    .card-front .card-text { font-size: 17px; }
+    .card-back .card-text { font-size: 13px; }
+    .desktop-hint { display: none; }
+    .mobile-hint { display: block; }
+  }
+
+  .card-area.anim-left { animation: swL 0.2s ease; }
+  .card-area.anim-right { animation: swR 0.2s ease; }
+  @keyframes swL { 0%{transform:translateX(0);opacity:1} 100%{transform:translateX(-30px);opacity:.5} }
+  @keyframes swR { 0%{transform:translateX(0);opacity:1} 100%{transform:translateX(30px);opacity:.5} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Flobotics Flashcards</div>
+  <div class="progress-text" id="hprog"></div>
+</div>
+
+<div class="container">
+
+  <div class="screen" id="category-screen">
+    <h1>Choose a category</h1>
+    <p>What do you want to study today?</p>
+
+    <a class="cat-btn" href="#" data-action="start" data-deck="rcm">
+      <h2>RCM Processes</h2>
+      <span>Scheduling, Eligibility, Pre-auth, Claims, Coding, Payment Posting & more</span>
+    </a>
+
+    <a class="cat-btn" href="#" data-action="start" data-deck="general">
+      <h2>General Questions (20 cards)</h2>
+      <span>What Flobotics does, differentiation, AI, HIPAA, ROI, integrations</span>
+    </a>
+  </div>
+
+  <div id="flashcard-screen">
+    <div class="top-bar">
+      <a class="small-btn" href="#" data-action="back">&larr; Back</a>
+      <a class="small-btn" href="#" data-action="shuffle">Shuffle</a>
+      <div class="counter" id="counter"></div>
+    </div>
+
+    <div class="progress-bar"><div class="progress-fill" id="pfill"></div></div>
+
+    <div class="card-area" id="card-area" data-action="flip">
+      <div class="card" id="card">
+        <div class="card-face card-front">
+          <div class="card-label">Question</div>
+          <div class="card-text" id="qtxt"></div>
+          <div class="tap-hint">Tap to reveal answer</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-label">Answer</div>
+          <div class="card-text" id="atxt"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <a class="nav-btn nav-prev" href="#" id="prev-btn" data-action="prev">&larr; Previous</a>
+      <a class="nav-btn nav-next" href="#" id="next-btn" data-action="next">Next &rarr;</a>
+    </div>
+
+    <div class="hint desktop-hint"><kbd>Space</kbd> flip &nbsp; <kbd>&larr;</kbd> prev &nbsp; <kbd>&rarr;</kbd> next</div>
+    <div class="hint mobile-hint">Swipe left / right to navigate</div>
+  </div>
+
+</div>
+
+<script>
+// ===== DATA =====
+var decks = {
+  rcm: [
+    { q: "What are the main RCM processes Flobotics automates?",
+      a: '<ul><li>Scheduling / Registration</li><li>Eligibility verification</li><li>Pre-authorization</li><li>Codes Monitoring</li><li>Claims Management (creation, submission, denials)</li><li>Payment Posting / ERA</li><li>Charge Capture & Coding</li><li>Appeals & Write-offs</li><li>Integration with payor portals</li><li>Data Migration</li></ul>' },
+    { q: "How does the Scheduling / Registration process work?",
+      a: '<ol><li>Read appointment info from booking software</li><li>If needed \u2014 create patient profile in EHR</li><li>Create appointment in EHR</li></ol>This is triggered when a new appointment is booked \u2014 not scheduled periodically.' },
+    { q: "What is Triggered Eligibility and how does it work?",
+      a: 'Triggered Eligibility = automatic eligibility check when a new patient schedules an appointment. The system monitors new registrations and automatically verifies insurance, deductibles, and copayment.' },
+    { q: "What are the steps in the Pre-authorization process?",
+      a: '<ol><li>Clinic identifies whether pre-auth is required</li><li>They submit a request with patient info, diagnosis, and planned service</li><li>Insurance reviews and responds</li><li>Clinic documents approval and proceeds with care</li></ol>Additionally: we check deductibles/copayment + run scheduled periodic checks to confirm whether the code still requires pre-auth.' },
+    { q: "What does Charge Capture and Coding involve?",
+      a: 'We pull doctor\'s notes, EHR records, and pre-auth data \u2014 then assign the appropriate code. The code is attached based on pre-auth approvals, physician notes, and clinical documentation.' },
+    { q: "What does the Claim Creation and Submission process look like?",
+      a: '<ol><li><strong>Data collection:</strong> Get doctor\'s notes, EHR records, pre-auth data</li><li><strong>Claim Creation:</strong> Build the claim from collected data</li><li><strong>Claim Submission:</strong> Submit the claim to the payor</li><li><strong>Codes Monitoring:</strong> Track codes and statuses</li></ol>' },
+    { q: "How does Payment Posting / ERA work?",
+      a: 'We retrieve data from the ERA (Electronic Remittance Advice) and match it with the patient. We check: Is it a denial? Was payment received? We match the payment and record the decision in the system.' },
+    { q: "What do we do when a Claim is Denied?",
+      a: 'We perform Reason Analysis, then decide the next action:<ul><li><strong>FIX</strong> \u2014 correct and resubmit</li><li><strong>Create Appeal Letter</strong> \u2014 draft a formal appeal</li><li><strong>Decide a Write-off</strong> \u2014 make a write-off decision</li><li><strong>Send to Human</strong> \u2014 escalate to a human reviewer</li><li><strong>FLAG</strong> \u2014 mark for review</li></ul>' },
+    { q: "What is Codes Monitoring?",
+      a: 'Automatic, scheduled, periodic code checks (monthly/weekly/daily). Verifies whether codes still require pre-auth, whether they\'re current, and whether they comply with regulations.' },
+    { q: "How does Flobotics approach integration and interoperability?",
+      a: 'We integrate with payor portals, EHR systems, billing systems, and legacy systems. Our interoperability approach goes beyond just moving data \u2014 we ensure incoming signals trigger meaningful, actionable tasks for clinical and administrative teams.' },
+    { q: "What is Data Migration in the RCM context?",
+      a: 'Transferring data between systems \u2014 e.g., from legacy systems to a new EHR. This includes patient data, visit history, clinical documentation, and billing data. Data validation and mapping are critical.' },
+    { q: "When do we escalate to a human (Send to Human) in RCM?",
+      a: 'Escalation happens when: automation can\'t make a decision (e.g., unusual denial), clinical judgment is required, the situation is too complex for rule-based logic, or confidence threshold wasn\'t met.' }
+  ],
+  general: [
+    { q: "What exactly does Flobotics do?",
+      a: 'We audit RCM workflows, then design and implement AI and automation solutions that match the real process need. We combine workflow redesign, agentic AI, RPA, AI automation, and system integration \u2014 based on what the workflow actually requires.' },
+    { q: "How are you different from AI vendors that sell a fixed platform?",
+      a: 'Most vendors sell a predefined solution and look for a use case. We start with process diagnostics, identify friction, quantify ROI potential, and then determine whether the answer is AI, RPA, configuration, integration, or no automation at all.' },
+    { q: "Do you build on top of the system, or outside of it?",
+      a: 'Both. We evaluate whether native configuration (e.g., Epic) solves the issue first. If gaps remain, we design SMART on FHIR integrations, API-based workflows, or controlled RPA layers \u2014 depending on governance and infrastructure constraints.' },
+    { q: "What is your approach to agentic AI in healthcare?",
+      a: 'Agentic AI must operate within defined governance boundaries. We design constrained, auditable agents that translate signals into structured actions \u2014 with human oversight, logging, and escalation logic.' },
+    { q: "How do you prevent AI hallucinations in clinical workflows?",
+      a: 'We avoid using generative AI for deterministic processes. In clinical settings, we use rule-based validation, structured data constraints, override tracking, and confidence thresholds before any automation executes.' },
+    { q: "How do you handle HIPAA and PHI exposure?",
+      a: 'We operate within secure environments, follow least-privilege access, log all automated actions, and execute under BAA agreements. Sensitive data is not exposed to open AI environments.' },
+    { q: "What types of processes are best suited for automation?",
+      a: 'High-volume, repetitive, rules-based workflows with measurable output. Examples: eligibility checks, denial categorization, inbox triage, reporting standardization, supply chain tasks, structured clinical documentation routing.' },
+    { q: "When is AI not the right answer?",
+      a: 'If a workflow is stable and deterministic \u2014 traditional automation is safer and more cost-effective. If a workflow is fundamentally broken \u2014 redesign is required before automation.' },
+    { q: "How do you approach Revenue Cycle automation?",
+      a: 'We focus on upstream error reduction BEFORE downstream denial automation. We assess preventable denial drivers, eligibility leakage, documentation gaps, and rework patterns before implementing bots or AI models.' },
+    { q: "Can you integrate across multiple systems and vendors?",
+      a: 'Yes. We regularly work across EHRs, billing systems, payer portals, supply chain platforms, and legacy systems \u2014 with or without APIs. Integration approach depends on infrastructure maturity.' },
+    { q: "What about interoperability and device data integration?",
+      a: 'We design workflow-level interoperability. Instead of only moving data, we ensure incoming signals trigger meaningful, actionable tasks for clinical or administrative teams.' },
+    { q: "How do you measure ROI?",
+      a: 'Denial rate reduction, cycle time reduction, rework volume reduction, FTE redeployment, inbox volume reduction, task completion time, compliance improvement. ROI modeling is done BEFORE development begins.' },
+    { q: "How do you scale from pilot to enterprise?",
+      a: 'We design governance, logging, monitoring, and orchestration from the beginning. Pilots are built with scalability in mind \u2014 not as isolated experiments.' },
+    { q: "How do you handle automation licensing costs?",
+      a: 'We evaluate total cost of ownership: platform fees, unattended robots, infrastructure, and maintenance. In some cases, we recommend alternatives to expensive platform subscriptions.' },
+    { q: "Do we own the automation and IP?",
+      a: 'Yes. Ownership and long-term maintainability are addressed contractually. We do not lock clients into proprietary black boxes.' },
+    { q: "What happens if a bot or AI process fails?",
+      a: 'We design exception routing, alerts, and monitoring. No automation runs without traceability. Human review loops are built into higher-risk workflows.' },
+    { q: "How do you manage change adoption?",
+      a: 'Workflow redesign includes stakeholder mapping, training alignment, and incremental rollout. Adoption planning begins BEFORE deployment, not after.' },
+    { q: "Can you work with Oracle, ServiceNow, Microsoft, Automation Anywhere?",
+      a: 'Yes. We are platform-agnostic. We integrate, extend, or redesign around existing enterprise investments when possible.' },
+    { q: "How do you support critical access or rural hospitals with limited resources?",
+      a: 'We prioritize high-impact, low-complexity automations first. Solutions are scoped to infrastructure realities and staffing constraints.' },
+    { q: "What does a typical engagement look like?",
+      a: 'Workflow audit &rarr; ROI modeling &rarr; Solution architecture &rarr; Phased implementation &rarr; Monitoring and scaling.' }
+  ]
+};
+
+// ===== STATE =====
+var currentDeck = [];
+var idx = 0;
+var flipped = false;
+
+// ===== ACTIONS =====
+function startDeck(type) {
+  currentDeck = decks[type].slice();
+  idx = 0;
+  flipped = false;
+  document.getElementById('category-screen').style.display = 'none';
+  document.getElementById('flashcard-screen').style.display = 'flex';
+  render();
+}
+
+function goBack() {
+  document.getElementById('category-screen').style.display = 'flex';
+  document.getElementById('flashcard-screen').style.display = 'none';
+  document.getElementById('hprog').textContent = '';
+}
+
+function shuffle() {
+  for (var i = currentDeck.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = currentDeck[i]; currentDeck[i] = currentDeck[j]; currentDeck[j] = tmp;
+  }
+  idx = 0; flipped = false; render();
+}
+
+function flip() {
+  flipped = !flipped;
+  document.getElementById('card').className = flipped ? 'card flipped' : 'card';
+}
+
+function next() {
+  var area = document.getElementById('card-area');
+  area.classList.add('anim-left');
+  setTimeout(function() {
+    area.classList.remove('anim-left');
+    idx = idx < currentDeck.length - 1 ? idx + 1 : 0;
+    render();
+  }, 180);
+}
+
+function prev() {
+  if (idx <= 0) return;
+  var area = document.getElementById('card-area');
+  area.classList.add('anim-right');
+  setTimeout(function() {
+    area.classList.remove('anim-right');
+    idx--;
+    render();
+  }, 180);
+}
+
+function render() {
+  var c = currentDeck[idx];
+  document.getElementById('qtxt').textContent = c.q;
+  document.getElementById('atxt').innerHTML = c.a;
+  document.getElementById('counter').textContent = (idx+1) + ' / ' + currentDeck.length;
+  document.getElementById('hprog').textContent = (idx+1) + ' / ' + currentDeck.length;
+  document.getElementById('pfill').style.width = (((idx+1)/currentDeck.length)*100) + '%';
+
+  var pb = document.getElementById('prev-btn');
+  if (idx === 0) { pb.setAttribute('disabled',''); pb.style.pointerEvents='none'; pb.style.opacity='0.3'; }
+  else { pb.removeAttribute('disabled'); pb.style.pointerEvents=''; pb.style.opacity=''; }
+
+  document.getElementById('next-btn').textContent = idx === currentDeck.length - 1 ? 'Start over' : 'Next \u2192';
+
+  flipped = false;
+  document.getElementById('card').className = 'card';
+
+  // sync heights
+  var front = document.querySelector('.card-front');
+  var back = document.querySelector('.card-back');
+  var card = document.getElementById('card');
+  front.style.height = 'auto'; back.style.height = 'auto'; card.style.height = 'auto';
+  setTimeout(function() {
+    var h = Math.max(front.offsetHeight, back.offsetHeight);
+    front.style.height = h + 'px';
+    back.style.height = h + 'px';
+    card.style.height = h + 'px';
+  }, 10);
+}
+
+// ===== EVENT DELEGATION (works everywhere including iOS) =====
+document.addEventListener('click', function(e) {
+  var el = e.target;
+  // walk up to find [data-action]
+  while (el && el !== document) {
+    var action = el.getAttribute('data-action');
+    if (action) {
+      e.preventDefault();
+      if (action === 'start') startDeck(el.getAttribute('data-deck'));
+      else if (action === 'back') goBack();
+      else if (action === 'shuffle') shuffle();
+      else if (action === 'flip') flip();
+      else if (action === 'prev') prev();
+      else if (action === 'next') next();
+      return;
+    }
+    el = el.parentElement;
+  }
+}, false);
+
+// ===== KEYBOARD =====
+document.addEventListener('keydown', function(e) {
+  if (document.getElementById('flashcard-screen').style.display === 'none') return;
+  if (e.code === 'Space') { e.preventDefault(); flip(); }
+  if (e.code === 'ArrowRight') next();
+  if (e.code === 'ArrowLeft') prev();
+});
+
+// ===== SWIPE (card area only) =====
+var tx = 0, ty = 0, swiping = false;
+var ca = document.getElementById('card-area');
+
+ca.addEventListener('touchstart', function(e) {
+  tx = e.touches[0].clientX;
+  ty = e.touches[0].clientY;
+  swiping = false;
+}, false);
+
+ca.addEventListener('touchmove', function(e) {
+  var dx = Math.abs(e.touches[0].clientX - tx);
+  var dy = Math.abs(e.touches[0].clientY - ty);
+  if (dx > 25 && dx > dy) swiping = true;
+}, false);
+
+ca.addEventListener('touchend', function(e) {
+  if (!swiping) return;
+  var dx = e.changedTouches[0].clientX - tx;
+  if (Math.abs(dx) > 50) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (dx < 0) next(); else prev();
+  }
+}, false);
+</script>
+</body>
+</html>
